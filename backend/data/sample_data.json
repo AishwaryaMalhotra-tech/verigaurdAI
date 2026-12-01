@@ -1,0 +1,39 @@
+{
+  "passages": [
+    {
+      "id": "taj_mahal",
+      "title": "Taj Mahal",
+      "reference": "The Taj Mahal is a white marble mausoleum in Agra, India. It was commissioned by the Mughal emperor Shah Jahan in 1632. He built it in memory of his wife Mumtaz Mahal. Construction took about 22 years and was completed around 1653. The main building is surrounded by gardens and a large reflecting pool. The Taj Mahal was declared a UNESCO World Heritage Site in 1983.",
+      "correct_answer": "The Taj Mahal is located in Agra, India. It was commissioned by Shah Jahan in memory of his wife Mumtaz Mahal. Construction took about 22 years. It became a UNESCO World Heritage Site in 1983.",
+      "hallucinated_answer": "The Taj Mahal is located in Delhi, India. It was commissioned by Shah Jahan in memory of his wife Mumtaz Mahal. Construction was completed in 1700. It became a UNESCO World Heritage Site in 1983."
+    },
+    {
+      "id": "photosynthesis",
+      "title": "Photosynthesis",
+      "reference": "Photosynthesis is the process plants use to make food from light. It takes place mainly in the chloroplasts of plant cells. Chlorophyll, the green pigment, absorbs sunlight. Plants take in carbon dioxide and water during the process. The process releases oxygen as a by-product. The sugar produced is used by the plant for energy and growth.",
+      "correct_answer": "Photosynthesis happens mainly in the chloroplasts. Chlorophyll absorbs sunlight. Plants take in carbon dioxide and water. Oxygen is released as a by-product.",
+      "hallucinated_answer": "Photosynthesis happens mainly in the mitochondria. Chlorophyll absorbs sunlight. Plants take in oxygen and release carbon dioxide. The sugar produced is used by the plant for energy and growth."
+    },
+    {
+      "id": "telephone",
+      "title": "Telephone / Alexander Graham Bell",
+      "reference": "Alexander Graham Bell was a Scottish-born inventor. He was granted the first US patent for the telephone in 1876. The first successful telephone call was made to his assistant, Thomas Watson. Bell later helped to found the Bell Telephone Company in 1877. He also worked on teaching deaf students. Bell became a United States citizen in 1882.",
+      "correct_answer": "Alexander Graham Bell was born in Scotland. He received the first US patent for the telephone in 1876. His first successful call was to his assistant Thomas Watson. He became a US citizen in 1882.",
+      "hallucinated_answer": "Alexander Graham Bell was born in Scotland. He received the first US patent for the telephone in 1886. His first successful call was to his assistant Thomas Edison. He became a US citizen in 1882."
+    },
+    {
+      "id": "solar_system",
+      "title": "Solar System",
+      "reference": "The Solar System has eight planets. Mercury is the closest planet to the Sun. Jupiter is the largest planet and is mostly made of hydrogen and helium. Earth is the third planet from the Sun. Mars is often called the Red Planet because of its iron-rich dust. Saturn is famous for its large system of rings.",
+      "correct_answer": "The Solar System has eight planets. Mercury is the closest planet to the Sun. Jupiter is the largest planet. Mars is called the Red Planet because of its iron-rich dust.",
+      "hallucinated_answer": "The Solar System has nine planets. Venus is the closest planet to the Sun. Jupiter is the largest planet. Mars is called the Red Planet because of its iron-rich dust."
+    },
+    {
+      "id": "python",
+      "title": "Python language",
+      "reference": "Python is a high-level programming language. It was created by Guido van Rossum. It was first released in 1991. Python uses indentation to define blocks of code. The language is known for its readable syntax. Python supports several programming styles, including object-oriented and functional programming.",
+      "correct_answer": "Python was created by Guido van Rossum. It was first released in 1991. Python uses indentation to define blocks of code. It supports object-oriented and functional programming.",
+      "hallucinated_answer": "Python was created by James Gosling. It was first released in 1991. Python uses curly braces to define blocks of code. It supports object-oriented and functional programming."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {"passage_id": "taj_mahal", "claim": "The Taj Mahal is a marble mausoleum in Agra.", "label": "SUPPORTED"},
+  {"passage_id": "taj_mahal", "claim": "Shah Jahan built the Taj Mahal in memory of his wife Mumtaz Mahal.", "label": "SUPPORTED"},
+  {"passage_id": "taj_mahal", "claim": "Construction of the Taj Mahal was completed in 1700.", "label": "CONTRADICTED"},
+  {"passage_id": "taj_mahal", "claim": "The dome of the Taj Mahal is about 35 metres tall.", "label": "NOT_FOUND"},
+
+  {"passage_id": "photosynthesis", "claim": "Photosynthesis releases oxygen as a by-product.", "label": "SUPPORTED"},
+  {"passage_id": "photosynthesis", "claim": "Chlorophyll is the green pigment that absorbs sunlight.", "label": "SUPPORTED"},
+  {"passage_id": "photosynthesis", "claim": "Photosynthesis takes place mainly in the mitochondria.", "label": "CONTRADICTED"},
+  {"passage_id": "photosynthesis", "claim": "Photosynthesis is fastest at midday.", "label": "NOT_FOUND"},
+
+  {"passage_id": "telephone", "claim": "Bell was granted the first US patent for the telephone in 1876.", "label": "SUPPORTED"},
+  {"passage_id": "telephone", "claim": "Bell helped found the Bell Telephone Company in 1877.", "label": "SUPPORTED"},
+  {"passage_id": "telephone", "claim": "The first successful telephone call was made to Thomas Edison.", "label": "CONTRADICTED"},
+  {"passage_id": "telephone", "claim": "Bell was married to Mabel Hubbard.", "label": "NOT_FOUND"},
+
+  {"passage_id": "solar_system", "claim": "Mercury is the closest planet to the Sun.", "label": "SUPPORTED"},
+  {"passage_id": "solar_system", "claim": "Saturn is famous for its rings.", "label": "SUPPORTED"},
+  {"passage_id": "solar_system", "claim": "The Solar System has nine planets.", "label": "CONTRADICTED"},
+  {"passage_id": "solar_system", "claim": "Neptune has 14 known moons.", "label": "NOT_FOUND"},
+
+  {"passage_id": "python", "claim": "Python was first released in 1991.", "label": "SUPPORTED"},
+  {"passage_id": "python", "claim": "Python uses indentation to define code blocks.", "label": "SUPPORTED"},
+  {"passage_id": "python", "claim": "Python was created by James Gosling.", "label": "CONTRADICTED"},
+  {"passage_id": "python", "claim": "Python is slower than C++.", "label": "NOT_FOUND"}
+]
