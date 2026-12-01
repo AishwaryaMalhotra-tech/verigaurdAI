@@ -39,8 +39,9 @@ def test_label_entailment_threshold():
     assert decide_label(0.6999, 0.0) == NOT_FOUND
 
 
-def test_label_contradiction_wins_over_entailment():
-    assert decide_label(0.9, 0.5) == CONTRADICTED
+def test_label_support_wins_over_contradiction():
+    assert decide_label(0.9, 0.5) == SUPPORTED
+    assert decide_label(0.1, 0.99) == CONTRADICTED
 
 
 # ---- risk ------------------------------------------------------------------

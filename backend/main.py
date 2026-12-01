@@ -43,11 +43,11 @@ def split_sentences(text: str) -> List[str]:
 
 
 def decide_label(entailment: float, contradiction: float) -> str:
-    """Apply the label rules. Contradiction is checked first."""
-    if contradiction >= CONTRADICTION_THRESHOLD:
-        return CONTRADICTED
+    """Apply the label rules. Clear support wins; otherwise a contradiction; otherwise NOT FOUND."""
     if entailment >= ENTAILMENT_THRESHOLD:
         return SUPPORTED
+    if contradiction >= CONTRADICTION_THRESHOLD:
+        return CONTRADICTED
     return NOT_FOUND
 
 
