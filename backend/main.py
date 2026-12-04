@@ -51,6 +51,24 @@ def decide_label(entailment: float, contradiction: float) -> str:
     return NOT_FOUND
 
 
+def build_premise(ref_sents: List[str], top_idx: List[int]) -> str:
+    """Build one evidence passage for the NLI model.
+
+    Reference sentences often use pronouns ("He built it...", "It was released in 1991").
+    Judged alone, such a sentence has no subject, so the model cannot tell what it is about.
+    We therefore (1) join the retrieved evidence sentences in their ORIGINAL order, so a
+    pronoun sits next to the sentence that names its subject, and (2) put the reference's
+    first (topic) sentence in front when it is not already included.
+    """
+    if not ref_sents:
+        return ""
+    idx = sorted(set(top_idx))
+    parts = [ref_sents[i] for i in idx]
+    if 0 not in idx:
+        parts.insert(0, ref_sents[0])
+    return " ".join(parts)
+
+
 def risk_score(labels: List[str]) -> float:
     """Average of per-claim weights: CONTRADICTED=1.0, NOT FOUND=0.5, SUPPORTED=0."""
     if not labels:
@@ -95,6 +113,13 @@ class Checker:
         self.entail_idx = label2id["entailment"]
         self.contra_idx = label2id["contradiction"]
 
+    def _nli(self, premise: str, claim: str):
+        """One NLI call. Returns (entailment_prob, contradiction_prob)."""
+        enc = self.tokenizer(premise, claim, truncation=True, return_tensors="pt")
+        with self.torch.no_grad():
+            probs = self.torch.softmax(self.nli(**enc).logits, dim=-1)[0]
+        return probs[self.entail_idx].item(), probs[self.contra_idx].item()
+
     def check(self, reference: str, answer: str) -> dict:
         ref_sents = split_sentences(reference)
         claims = split_sentences(answer)
@@ -111,30 +136,27 @@ class Checker:
         for ci, claim in enumerate(claims):
             k = min(TOP_K, len(ref_sents))
             top_idx = self.torch.topk(sims[ci], k=k).indices.tolist()
-            evidence = [ref_sents[i] for i in top_idx]
+            joined = build_premise(ref_sents, top_idx)
 
-            enc = self.tokenizer(
-                evidence, [claim] * len(evidence),
-                padding=True, truncation=True, return_tensors="pt",
-            )
-            with self.torch.no_grad():
-                probs = self.torch.softmax(self.nli(**enc).logits, dim=-1)
-            ent = probs[:, self.entail_idx].tolist()
-            con = probs[:, self.contra_idx].tolist()
+            # Contradiction comes ONLY from the joined passage: a single loosely related
+            # sentence read alone can look like a contradiction ("citizen in 1882" vs "born in Scotland").
+            ent, con = self._nli(joined, claim)
+            best_evidence = joined
 
-            max_ent, max_con = max(ent), max(con)
-            label = decide_label(max_ent, max_con)
-            # Show the evidence sentence that drove the decision.
-            if label == CONTRADICTED:
-                best = con.index(max_con)
-            else:
-                best = ent.index(max_ent)
+            # Support: the best of (each evidence sentence alone) and (the joined passage).
+            # Alone is sharper when one sentence says it all; joined fixes pronouns ("He built it...").
+            for i in sorted(set(top_idx)):
+                e_alone, _ = self._nli(ref_sents[i], claim)
+                if e_alone > ent:
+                    ent, best_evidence = e_alone, ref_sents[i]
+
+            label = decide_label(ent, con)
             results.append({
                 "text": claim,
                 "label": label,
-                "entailment": round(max_ent, 4),
-                "contradiction": round(max_con, 4),
-                "best_evidence": evidence[best],
+                "entailment": round(ent, 4),
+                "contradiction": round(con, 4),
+                "best_evidence": best_evidence,
             })
 
         score = risk_score([r["label"] for r in results])

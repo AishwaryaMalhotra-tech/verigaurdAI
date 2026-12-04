@@ -6,7 +6,7 @@ import pytest
 import main
 from main import (
     CONTRADICTED, NOT_FOUND, SUPPORTED,
-    decide_label, risk_level, risk_score, split_sentences,
+    build_premise, decide_label, risk_level, risk_score, split_sentences,
 )
 
 DATA = Path(__file__).parent / "data"
@@ -42,6 +42,23 @@ def test_label_entailment_threshold():
 def test_label_support_wins_over_contradiction():
     assert decide_label(0.9, 0.5) == SUPPORTED
     assert decide_label(0.1, 0.99) == CONTRADICTED
+
+
+# ---- evidence passage (pronoun context) -----------------------------------
+def test_build_premise_keeps_original_order_and_adds_lead_sentence():
+    sents = ["Topic is X.", "It was made in 1990.", "Unrelated.", "He liked it."]
+    # retrieved out of order: 3 then 1 -> joined in document order, lead sentence added in front
+    assert build_premise(sents, [3, 1]) == "Topic is X. It was made in 1990. He liked it."
+
+
+def test_build_premise_does_not_repeat_lead_sentence():
+    sents = ["Topic is X.", "It was made in 1990.", "Unrelated."]
+    assert build_premise(sents, [1, 0]) == "Topic is X. It was made in 1990."
+    assert build_premise(sents, [1, 1]) == "Topic is X. It was made in 1990."
+
+
+def test_build_premise_empty():
+    assert build_premise([], []) == ""
 
 
 # ---- risk ------------------------------------------------------------------
