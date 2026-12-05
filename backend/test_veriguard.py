@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 import main
+import wiki
 from main import (
     CONTRADICTED, NOT_FOUND, SUPPORTED,
     build_premise, decide_label, risk_level, risk_score, split_sentences,
@@ -121,11 +122,87 @@ def test_empty_answer_is_400(client):
 def test_check_returns_503_when_models_missing(monkeypatch):
     from fastapi.testclient import TestClient
 
+    saved = dict(main.state)  # the shared client's loaded models; put them back afterwards
     monkeypatch.setattr(main, "Checker", lambda: (_ for _ in ()).throw(RuntimeError("boom")))
-    with TestClient(main.app) as c:
-        r = c.post("/check", json={"reference": "A.", "answer": "B."})
-        assert r.status_code == 503
-        assert "boom" in r.json()["detail"]
-    # restore state for other tests
-    main.state["checker"] = None
-    main.state["error"] = None
+    try:
+        with TestClient(main.app) as c:
+            r = c.post("/check", json={"reference": "A.", "answer": "B."})
+            assert r.status_code == 503
+            assert "boom" in r.json()["detail"]
+    finally:
+        main.state.update(saved)
+
+
+# ---- Wikipedia (no-reference) mode ------------------------------------------
+FAKE_WIKI_JSON = {"query": {"pages": {
+    "2": {"title": "Second hit", "index": 2, "extract": "Second text."},
+    "1": {"title": "Eiffel Tower", "index": 1, "extract": "The Eiffel Tower is in Paris."},
+    "3": {"title": "Empty hit", "index": 3, "extract": "   "},
+}}}
+
+
+def test_wiki_parse_pages_orders_by_rank_and_drops_empty():
+    pages = wiki.parse_pages(FAKE_WIKI_JSON)
+    assert [p["title"] for p in pages] == ["Eiffel Tower", "Second hit"]
+    assert pages[0]["url"] == "https://en.wikipedia.org/wiki/Eiffel_Tower"
+
+
+def test_wiki_parse_pages_handles_no_results():
+    assert wiki.parse_pages({}) == []
+    assert wiki.parse_pages({"query": {}}) == []
+
+
+def test_wiki_fetch_reference_caps_length_and_lists_sources(monkeypatch):
+    big = {"query": {"pages": {"1": {"title": "A", "index": 1, "extract": "x" * 10000}}}}
+    monkeypatch.setattr(wiki, "_search", lambda q: big)
+    ref = wiki.fetch_reference("anything")
+    assert len(ref["text"]) == wiki.MAX_CHARS
+    assert ref["sources"] == [{"title": "A", "url": "https://en.wikipedia.org/wiki/A"}]
+
+
+def test_check_auto_returns_sources_and_mode(client, monkeypatch):
+    monkeypatch.setattr(wiki, "fetch_reference", lambda claim: {
+        "text": "The Eiffel Tower is a wrought-iron tower in Paris. Construction finished in 1889.",
+        "sources": [{"title": "Eiffel Tower", "url": "https://en.wikipedia.org/wiki/Eiffel_Tower"}],
+    })
+    r = client.post("/check_auto", json={"answer": "The Eiffel Tower is in Paris."})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["mode"] == "wikipedia"
+    assert body["claims"][0]["sources"][0]["title"] == "Eiffel Tower"
+    assert body["claims"][0]["label"] in ("SUPPORTED", "CONTRADICTED", "NOT FOUND")
+
+
+def test_check_auto_no_wikipedia_hit_is_not_found(client, monkeypatch):
+    monkeypatch.setattr(wiki, "fetch_reference", lambda claim: {"text": "", "sources": []})
+    r = client.post("/check_auto", json={"answer": "Qwzx plorbs the fnord."})
+    assert r.status_code == 200
+    assert r.json()["claims"][0]["label"] == "NOT FOUND"
+
+
+def test_check_auto_502_when_wikipedia_unreachable(client, monkeypatch):
+    def boom(claim):
+        raise wiki.WikiError("no internet")
+    monkeypatch.setattr(wiki, "fetch_reference", boom)
+    r = client.post("/check_auto", json={"answer": "The Eiffel Tower is in Paris."})
+    assert r.status_code == 502
+    assert "no internet" in r.json()["detail"]
+
+
+def test_check_auto_empty_answer_is_400(client):
+    assert client.post("/check_auto", json={"answer": "  "}).status_code == 400
+
+
+def test_resolve_pronoun_uses_subject_of_first_sentence():
+    topic = "The Eiffel Tower is in Paris."
+    assert wiki.resolve_pronoun("It was designed by Leonardo da Vinci.", topic) == \
+        "The Eiffel Tower was designed by Leonardo da Vinci."
+    assert wiki.resolve_pronoun("Its height is 330 metres.", topic) == \
+        "The Eiffel Tower's height is 330 metres."
+
+
+def test_resolve_pronoun_leaves_other_claims_alone():
+    topic = "The Eiffel Tower is in Paris."
+    assert wiki.resolve_pronoun("Gustave Eiffel was an engineer.", topic) == "Gustave Eiffel was an engineer."
+    assert wiki.resolve_pronoun(topic, topic) == topic
+    assert wiki.resolve_pronoun("It is tall.", "Hmm.") == "It is tall."  # no subject found

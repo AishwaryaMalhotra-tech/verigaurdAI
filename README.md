@@ -44,6 +44,16 @@ What changed between the two: the first version judged each evidence sentence al
 - English only, short factual sentences. NOT FOUND means "cannot verify from this reference", not "wrong".
 - The models are small and can be wrong; do not use this for decisions that matter.
 
+## Wikipedia mode (experimental, v1.1)
+
+A second tab checks an answer against Wikipedia, so no reference text is needed: for each sentence
+the app searches Wikipedia, takes the intro of the top 2 articles, and runs the same checks.
+
+**Known limits:** it is much less reliable than checking against a reference you choose. In my own
+test, "The Eiffel Tower was designed by Leonardo da Vinci" was wrongly labelled SUPPORTED because
+the search returned loosely related pages. It can miss wrong claims, so treat it as a prototype,
+not a verdict. The main mode (your own reference) is the tested one.
+
 ## Run it (Windows, PowerShell)
 
 Needs Python 3.10+, Node 18+, and the Microsoft Visual C++ Redistributable (x64) for PyTorch.

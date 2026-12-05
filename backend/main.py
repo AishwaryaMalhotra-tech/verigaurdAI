@@ -11,7 +11,10 @@ from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+import wiki
 
 EMBED_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 NLI_MODEL_NAME = "cross-encoder/nli-deberta-v3-small"
@@ -220,3 +223,58 @@ def check(req: CheckRequest):
         return state["checker"].check(req.reference, req.answer)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+class AutoCheckRequest(BaseModel):
+    answer: str
+
+
+@app.post("/check_auto")
+def check_auto(req: AutoCheckRequest):
+    """No reference needed: each claim is checked against Wikipedia text found for that claim."""
+    if state["checker"] is None:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Models are not loaded, so no check was run. Reason: {state['error']}",
+        )
+    claims = split_sentences(req.answer)
+    if not claims:
+        raise HTTPException(status_code=400, detail="Answer has no sentences.")
+
+    results = []
+    for original in claims:
+        # "It was designed by X." -> "The Eiffel Tower was designed by X." (subject of 1st sentence)
+        claim = wiki.resolve_pronoun(original, claims[0])
+        try:
+            ref = wiki.fetch_reference(claim)
+        except wiki.WikiError as e:
+            raise HTTPException(status_code=502, detail=f"Could not reach Wikipedia: {e}")
+        if not ref["text"]:
+            # Nothing found for this claim: it cannot be verified.
+            results.append({"text": original, "checked_as": claim, "label": NOT_FOUND,
+                            "entailment": 0.0, "contradiction": 0.0, "best_evidence": "",
+                            "sources": []})
+            continue
+        try:
+            checked = state["checker"].check(ref["text"], claim)["claims"]
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        for r in checked:
+            r["text"] = original
+            r["checked_as"] = claim
+            r["sources"] = ref["sources"]
+            results.append(r)
+
+    score = risk_score([r["label"] for r in results])
+    return {"mode": "wikipedia", "risk_level": risk_level(score),
+            "risk_score": round(score, 4), "claims": results}
+
+
+# ---------------------------------------------------------------------------
+# Optional: serve the built frontend (used in the Docker / Hugging Face deployment).
+# Locally the "static" folder does not exist, so nothing changes. Must stay LAST so the
+# API routes above take priority.
+# ---------------------------------------------------------------------------
+STATIC_DIR = Path(__file__).parent / "static"
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="frontend")
